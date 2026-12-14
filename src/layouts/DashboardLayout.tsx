@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef } from 'react';
 import { Outlet, Navigate, NavLink, useLocation } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { isFirebaseConfigured } from '../firebase/config';
@@ -9,7 +9,7 @@ import {
   AlertTriangle,
   BarChart3,
   Banknote,
-  Bell,
+  HeartPulse,
   FileBarChart,
   LayoutDashboard,
   LogOut,
@@ -27,7 +27,7 @@ import { cn } from '../lib/utils';
 
 const NAV = [
   {
-    group: 'Command Center',
+    group: 'Overview',
     items: [{ to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard }],
   },
   {
@@ -66,9 +66,17 @@ interface DashboardLayoutProps {
 export function DashboardLayout(_props: DashboardLayoutProps): React.ReactElement {
   const { user, loading, isAuthority, authError } = useAuth();
   const location = useLocation();
-  const [open, setOpen] = useState(false);
+  const drawer = useRef<HTMLDialogElement>(null);
 
   React.useEffect(() => {
+    const desktop = window.matchMedia('(min-width: 64rem)');
+    const close = () => drawer.current?.close();
+    desktop.addEventListener('change', close);
+    return () => desktop.removeEventListener('change', close);
+  }, []);
+
+  React.useEffect(() => {
+    drawer.current?.close();
     window.scrollTo(0, 0);
   }, [location.pathname]);
 
@@ -119,7 +127,11 @@ export function DashboardLayout(_props: DashboardLayoutProps): React.ReactElemen
     );
   }
 
-  const initial = 'A';
+  const identity = user.displayName || user.email || 'Authority';
+  const initial = identity.charAt(0).toUpperCase();
+  const current = NAV.flatMap(group => [...group.items]).find(item =>
+    location.pathname.startsWith(item.to) || (item.to === '/incidents' && location.pathname.startsWith('/reports'))
+  );
 
   const sidebar = (
     <div className="flex h-full flex-col bg-sidebar text-sidebar-foreground">
@@ -132,21 +144,21 @@ export function DashboardLayout(_props: DashboardLayoutProps): React.ReactElemen
             RSQ Authority
           </p>
           <p className="mt-1 truncate text-[11px] uppercase tracking-widest text-muted-foreground">
-            Authority Dashboard
+            Command Center
           </p>
         </div>
         <button
           className="ml-auto shrink-0 rounded p-1 text-muted-foreground lg:hidden"
-          onClick={() => setOpen(false)}
+          onClick={() => drawer.current?.close()}
           aria-label="Close menu"
         >
           <X className="h-5 w-5" />
         </button>
       </div>
 
-      <nav className="flex-1 overflow-y-hidden px-3 py-4">
+      <nav className="flex-1 min-h-0 overflow-y-auto px-3 py-4">
         {NAV.map((group) => (
-          <div key={group.group} className="mb-5">
+          <div key={group.group} className="mb-4">
             <p className="px-2 pb-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
               {group.group}
             </p>
@@ -157,11 +169,12 @@ export function DashboardLayout(_props: DashboardLayoutProps): React.ReactElemen
                   <li key={item.to}>
                     <NavLink
                       to={item.to}
+                      onClick={() => drawer.current?.close()}
                       className={({ isActive }) => cn(
                         'flex items-center gap-3 rounded-md px-2.5 py-2 text-sm transition-colors',
-                        (isActive || location.pathname.startsWith(item.to + '/'))
-                          ? 'bg-emerald-500/15 font-medium text-emerald-500'
-                          : 'text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-foreground',
+                        (isActive || current?.to === item.to)
+                          ? 'bg-primary/12 font-semibold text-primary ring-1 ring-inset ring-primary/20'
+                          : 'text-sidebar-foreground hover:bg-sidebar-accent hover:text-foreground',
                       )}
                     >
                       <Icon className="h-4 w-4 shrink-0" />
@@ -178,7 +191,7 @@ export function DashboardLayout(_props: DashboardLayoutProps): React.ReactElemen
       <div className="border-t border-sidebar-border p-3">
         <button
           onClick={() => signOut(auth)}
-          className="flex w-full items-center gap-3 rounded-md px-2.5 py-2 text-sm text-sidebar-foreground/80 transition-colors hover:bg-destructive/15 hover:text-destructive"
+          className="flex w-full items-center gap-3 rounded-md px-2.5 py-2 text-sm text-sidebar-foreground transition-colors hover:bg-destructive/15 hover:text-destructive"
         >
           <LogOut className="h-4 w-4 shrink-0" />
           Log out
@@ -189,42 +202,46 @@ export function DashboardLayout(_props: DashboardLayoutProps): React.ReactElemen
 
   return (
     <div className="min-h-screen bg-background">
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 border-r border-sidebar-border lg:block">
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-60 border-r border-sidebar-border lg:block">
         {sidebar}
       </aside>
 
-      {open ? (
-        <div className="fixed inset-0 z-50 lg:hidden">
-          <div className="absolute inset-0 bg-background/80" onClick={() => setOpen(false)} aria-hidden />
-          <div className="absolute inset-y-0 left-0 w-72 border-r border-sidebar-border shadow-xl">
-            {sidebar}
-          </div>
-        </div>
-      ) : null}
+      <dialog
+        ref={drawer}
+        aria-label="Navigation"
+        className="fixed inset-y-0 left-0 m-0 h-dvh max-h-none w-72 border-r border-sidebar-border backdrop:bg-black/60"
+        onClick={event => {
+          if (event.target === event.currentTarget) drawer.current?.close();
+        }}
+      >
+        {sidebar}
+      </dialog>
 
-      <div className="lg:pl-64">
+      <div className="lg:pl-60">
         <header className="sticky top-0 z-30 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-border bg-background/95 px-4 py-3 backdrop-blur sm:flex sm:justify-between">
           <div className="flex min-w-0 items-center gap-3">
             <button
               className="shrink-0 rounded-md border border-border p-2 lg:hidden"
-              onClick={() => setOpen(true)}
+              onClick={() => drawer.current?.showModal()}
               aria-label="Open menu"
             >
               <Menu className="h-4 w-4" />
             </button>
-            <span className="inline-flex shrink-0 items-center gap-2 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-500">
-              <span className="relative inline-block h-1.5 w-1.5 rounded-full bg-current pulse-dot" />
-              RSQ Authority — Live
-            </span>
+            <span className="hidden text-sm text-muted-foreground sm:inline">Command Center</span>
+            <span className="hidden text-muted-foreground sm:inline" aria-hidden>/</span>
+            <span className="truncate text-sm font-semibold">{current?.label ?? _props.title}</span>
           </div>
           <div className="flex shrink-0 items-center gap-3">
-            <button
-              className="relative rounded-md border border-border p-2 text-muted-foreground hover:text-foreground"
-              aria-label="Notifications"
+            <NavLink
+              to="/system"
+              className="flex items-center gap-2 rounded-md p-2 text-sm text-muted-foreground hover:bg-secondary hover:text-foreground aria-[current]:text-primary"
+              aria-label="System health"
+              title="System health"
             >
-              <Bell className="h-4 w-4" />
-            </button>
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-secondary text-sm font-semibold">
+              <HeartPulse className="h-4 w-4" />
+              <span className="hidden sm:inline">System health</span>
+            </NavLink>
+            <span title={identity} className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-primary/25 bg-primary/10 text-sm font-semibold text-primary">
               {initial}
             </span>
           </div>

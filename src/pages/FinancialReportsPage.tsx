@@ -1,3 +1,4 @@
+import { useLocalDay } from "../hooks/useLocalDay";
 import {
   CartesianGrid,
   Legend,
@@ -27,6 +28,7 @@ const tooltipStyle = {
 };
 
 export function FinancialReportsPage() {
+  const today = useLocalDay();
   const { funds, donations, expenses, financialReports, error } = useFinance();
   const { user } = useAuth();
   const [generating, setGenerating] = useState(false);
@@ -62,8 +64,7 @@ export function FinancialReportsPage() {
   let realFinanceTrend: any[] = [];
 
   if (isDaily) {
-    const d = new Date();
-    d.setMonth(d.getMonth() - monthOffset);
+    const d = new Date(today.getFullYear(), today.getMonth() - monthOffset, 1);
     const year = d.getFullYear();
     const month = d.getMonth();
     
@@ -102,9 +103,8 @@ export function FinancialReportsPage() {
     }
   } else {
     realFinanceTrend = Array.from({ length: chartLength }).map((_, i) => {
-      const d = new Date();
       const monthsAgo = (chartLength - 1 - i) + monthOffset;
-      d.setMonth(d.getMonth() - monthsAgo);
+      const d = new Date(today.getFullYear(), today.getMonth() - monthsAgo, 1);
       
       const monthStr = d.toLocaleDateString("en-US", { month: "short" });
       const monthStart = new Date(d.getFullYear(), d.getMonth(), 1).getTime();
@@ -235,10 +235,10 @@ export function FinancialReportsPage() {
       {error && <p className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive" role="alert">Financial records could not be loaded from Firestore.</p>}
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label={`Income (${chartLength} mo)`} value={formatINR(income)} hint="all sources" />
-        <StatCard label={`Expenditure (${chartLength} mo)`} value={formatINR(spend)} hint="programme spend" />
-        <StatCard label="Net Position" value={formatINR(income - spend)} hint="carried forward" />
-        <StatCard label="Programme Ratio" value={`${Math.round((totalUtilized / Math.max(totalAllocated, 1)) * 100)}%`} hint="spend reaching field" />
+        <StatCard accent="success" label="Income" value={formatINR(income)} hint={period} />
+        <StatCard accent="warning" label="Expenditure" value={formatINR(spend)} hint={period} />
+        <StatCard accent="primary" label="Net Position" value={formatINR(income - spend)} hint={period} />
+        <StatCard accent="chart-5" label="Programme Ratio" value={`${Math.round((totalUtilized / Math.max(totalAllocated, 1)) * 100)}%`} hint="Allocation used for funds created in this period" />
       </div>
 
       <Panel title="Income vs Expenditure" description={period}>

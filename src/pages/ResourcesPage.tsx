@@ -80,10 +80,10 @@ export function ResourcesPage() {
 
         return (
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <StatCard label="Asset Categories" value={Array.from(new Set(resources.map(r => r.type))).length.toString()} hint="tracked lines" />
-            <StatCard label="Availability" value={`${availabilityPct}%`} hint="fleet-wide" />
-            <StatCard label="In Maintenance" value={maintenanceUnits.toString()} hint="units offline" />
-            <StatCard label="Low Stock Alerts" value={resources.filter(r => (r.availableUnits ?? (r.status === 'AVAILABLE' ? 1 : 0)) === 0).length.toString()} hint="assets" />
+            <StatCard accent="primary" label="Asset Categories" value={Array.from(new Set(resources.map(r => r.type))).length.toString()} hint="tracked lines" />
+            <StatCard accent="success" label="Availability" value={`${availabilityPct}%`} hint="fleet-wide" />
+            <StatCard accent="warning" label="In Maintenance" value={maintenanceUnits.toString()} hint="units offline" />
+            <StatCard accent="destructive" label="Low Stock Alerts" value={resources.filter(r => (r.availableUnits ?? (r.status === 'AVAILABLE' ? 1 : 0)) === 0).length.toString()} hint="assets" />
           </div>
         );
       })()}

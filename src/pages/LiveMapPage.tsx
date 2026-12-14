@@ -1,5 +1,5 @@
 
-import { Layers, Radio } from "lucide-react";
+import { Layers } from "lucide-react";
 import { PageHeader, Panel, StatCard } from "../components/ui-kit";
 import { useReports } from "../hooks/useReports";
 import { LiveIncidentMap } from "../components/LiveIncidentMap";
@@ -8,26 +8,20 @@ import { isResolvedIncident } from "../utils/statusUtils";
 export function LiveMapPage() {
   const { reports } = useReports();
   
-  const mappedReports = reports.filter(r => !isResolvedIncident(r.status) && r.latitude && r.longitude);
-  const unmappedCount = reports.filter(r => !isResolvedIncident(r.status) && (!r.latitude || !r.longitude)).length;
+  const active = reports.filter(r => !isResolvedIncident(r.status));
+  const mappedReports = active.filter(r => r.latitude != null && r.longitude != null &&
+    Math.abs(r.latitude) <= 90 && Math.abs(r.longitude) <= 180);
+  const assigned = active.filter(r => r.assignedVolunteerId).length;
 
   return (
     <>
-      <PageHeader
-        title="Live Operations Map"
-        subtitle="Zone coverage · GPS feed synced 12 seconds ago"
-        actions={
-          <span className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-2 text-xs text-muted-foreground">
-            <Radio className="h-4 w-4 text-success" /> Telemetry online
-          </span>
-        }
-      />
+      <PageHeader title="Live Operations Map" subtitle="Open incidents and volunteer assignments" />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Mapped Incidents" value={mappedReports.length.toString()} hint={`${unmappedCount} without coordinates`} />
-        <StatCard label="Units In Field" value={reports.filter(r => r.assignedVolunteerId).length.toString()} hint="vehicles & teams" />
-        <StatCard label="Staging Areas" value="N/A" hint="not configured" />
-        <StatCard label="Coverage" value="N/A" hint="not configured" />
+        <StatCard accent="primary" label="Mapped incidents" value={String(mappedReports.length)} hint="With coordinates" />
+        <StatCard accent="warning" label="Unmapped incidents" value={String(active.length - mappedReports.length)} hint="Missing or invalid coordinates" />
+        <StatCard accent="success" label="With a volunteer" value={String(assigned)} hint="Open incidents" />
+        <StatCard accent="chart-5" label="Without a volunteer" value={String(active.length - assigned)} hint="Open incidents" />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
@@ -42,7 +36,7 @@ export function LiveMapPage() {
           }
         >
           <div className="h-[500px] w-full rounded-md overflow-hidden border border-border">
-            <LiveIncidentMap incidents={reports.filter(r => r.status !== 'RESOLVED') as any} />
+            <LiveIncidentMap incidents={mappedReports} />
           </div>
         </Panel>
 

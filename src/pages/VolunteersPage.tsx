@@ -80,10 +80,10 @@ export function VolunteersPage() {
       )}
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Registered" value={volunteers.length.toString()} hint="this month" />
-        <StatCard label="Deployed" value={volunteers.filter(v => v.status === "ASSIGNED").length.toString()} hint="across all zones" />
-        <StatCard label="On Standby" value={volunteers.filter(v => v.status === "AVAILABLE").length.toString()} hint="ready within 30 min" />
-        <StatCard label="Service Hours" value="N/A" hint="tracked personnel" />
+        <StatCard accent="primary" label="Registered" value={volunteers.length.toString()} hint="Full roster" />
+        <StatCard accent="chart-5" label="Deployed" value={volunteers.filter(v => v.status === "ASSIGNED").length.toString()} hint="across all zones" />
+        <StatCard accent="success" label="On Standby" value={volunteers.filter(v => v.status === "AVAILABLE").length.toString()} hint="Available for assignment" />
+        <StatCard accent="warning" label="Service Hours" value="N/A" hint="Not tracked" />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
@@ -212,7 +212,7 @@ export function VolunteersPage() {
             )}
           </Panel>
 
-          <Panel title="Shift Board" description="Next 24 hours">
+          <Panel title="Shift Board">
             <div className="text-sm text-muted-foreground py-4 text-center border rounded-md border-border">
               Shift tracking not configured
             </div>

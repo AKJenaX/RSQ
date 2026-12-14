@@ -1,3 +1,4 @@
+import { useLocalDay } from "../hooks/useLocalDay";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Filter, Plus, Search } from "lucide-react";
@@ -21,6 +22,7 @@ const mapStatus = (s: string) => {
 };
 
 export function ReportsPage() {
+  const today = useLocalDay();
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
   const [severity, setSeverity] = useState("All");
@@ -44,9 +46,9 @@ export function ReportsPage() {
 
   console.log("REPORTS_DUMP", JSON.stringify(reports));
 
-  const startOfToday = new Date();
+  const startOfToday = new Date(today);
   startOfToday.setHours(0, 0, 0, 0);
-  const endOfToday = new Date();
+  const endOfToday = new Date(today);
   endOfToday.setHours(23, 59, 59, 999);
 
   const resolvedToday = reports.filter(r =>
@@ -80,19 +82,19 @@ export function ReportsPage() {
       )}
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Active Incidents" value={reports.filter(r => isActiveIncident(r.status)).length.toString()} hint="active response" />
-        <StatCard label="Critical" value={reports.filter(r => r.severity === "CRITICAL").length.toString()} hint="requires command approval" />
-        <StatCard
-          label="Avg. Response"
+        <StatCard accent="warning" label="Active Incidents" value={reports.filter(r => isActiveIncident(r.status)).length.toString()} hint="active response" />
+        <StatCard accent="destructive" label="Critical" value={reports.filter(r => r.severity === "CRITICAL").length.toString()} hint="All critical reports" />
+        <StatCard accent="primary"
+          label="Avg. assignment time"
           value={`${(() => {
             const withResponse = reports.filter(r => r.assignedAt && r.timestamp);
             if (withResponse.length === 0) return 'N/A';
             const totalMins = withResponse.reduce((acc, r) => acc + ((r.assignedAt! - r.timestamp!) / 60000), 0);
             return (totalMins / withResponse.length).toFixed(1) + ' min';
           })()}`}
-          hint={reports.filter(r => r.assignedAt && r.timestamp).length === 0 ? "Response timestamps not available" : "avg time to dispatch"}
+          hint={reports.filter(r => r.assignedAt && r.timestamp).length === 0 ? "Response timestamps not available" : "All time"}
         />
-        <StatCard label="Resolved Today" value={resolvedToday} hint="cleared" />
+        <StatCard accent="success" label="Resolved Today" value={resolvedToday} hint="cleared" />
       </div>
 
       <Panel

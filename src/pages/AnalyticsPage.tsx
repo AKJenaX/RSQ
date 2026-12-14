@@ -1,7 +1,9 @@
+import { useLocalDay } from "../hooks/useLocalDay";
 import {
   Bar,
   BarChart,
   CartesianGrid,
+  Legend,
   Line,
   LineChart,
   ResponsiveContainer,
@@ -21,71 +23,44 @@ const tooltipStyle = {
 };
 
 export function AnalyticsPage() {
+  const today = useLocalDay();
   const { reports } = useReports();
   
-  const incidentTrend = Array.from({ length: 7 }).map((_, i) => {
-    const d = new Date();
-    d.setDate(d.getDate() - (6 - i));
-    const dayStr = d.toLocaleDateString("en-US", { weekday: "short" });
-    const dayStart = new Date(d.setHours(0,0,0,0)).getTime();
-    const dayEnd = new Date(d.setHours(23,59,59,999)).getTime();
-    const dayIncidents = reports.filter(r => {
-      return typeof r.timestamp === 'number' && r.timestamp >= dayStart && r.timestamp <= dayEnd;
-    }).length;
-    const dayResolved = reports.filter(r => {
-      const ts = r.resolvedAt;
-      if (!ts) return false;
-      return isResolvedIncident(r.status) && ts >= dayStart && ts <= dayEnd;
-    }).length;
-    return { day: dayStr, incidents: dayIncidents, resolved: dayResolved };
+  const incidentTrend = Array.from({ length: 7 }, (_, i) => {
+    const day = new Date(today);
+    day.setDate(day.getDate() - (6 - i));
+    const start = day.getTime();
+    const label = day.toLocaleDateString("en-US", { weekday: "short" });
+    const end = day.setDate(day.getDate() + 1);
+    const reported = reports.filter(r => r.timestamp != null && r.timestamp >= start && r.timestamp < end);
+    const resolved = reports.filter(r => isResolvedIncident(r.status) && r.resolvedAt != null && r.resolvedAt >= start && r.resolvedAt < end);
+    const times = reported.flatMap(r => r.assignedAt && r.timestamp && r.assignedAt >= r.timestamp
+      ? [(r.assignedAt - r.timestamp) / 60000] : []);
+    const total = times.reduce((sum, minutes) => sum + minutes, 0);
+    return {
+      day: label, incidents: reported.length, resolved: resolved.length,
+      total, count: times.length, minutes: times.length ? Number((total / times.length).toFixed(1)) : null,
+    };
   });
-
-  const responseTimes = Array.from({ length: 7 }).map((_, i) => {
-    const d = new Date();
-    d.setDate(d.getDate() - (6 - i));
-    const dayStr = d.toLocaleDateString("en-US", { weekday: "short" });
-    const dayStart = new Date(d.setHours(0,0,0,0)).getTime();
-    const dayEnd = new Date(d.setHours(23,59,59,999)).getTime();
-    
-    const dayReports = reports.filter(r => {
-      return typeof r.timestamp === 'number' && r.timestamp >= dayStart && r.timestamp <= dayEnd && r.assignedAt;
-    });
-    let avgTime = 0;
-    if (dayReports.length > 0) {
-      const totalTime = dayReports.reduce((acc, r) => acc + ((r.assignedAt || 0) - (r.timestamp || 0)) / 60000, 0);
-      avgTime = totalTime / dayReports.length;
-    }
-    
-    // Cap at reasonable numbers for chart readability if data is skewed
-    const finalTime = avgTime > 0 ? Math.min(Math.max(avgTime, 1), 60) : 0;
-    return { day: dayStr, minutes: Number(finalTime.toFixed(1)) };
-  });
+  const count = incidentTrend.reduce((sum, day) => sum + day.count, 0);
+  const total = incidentTrend.reduce((sum, day) => sum + day.total, 0);
 
   return (
     <>
-      <PageHeader title="Operational Analytics" subtitle="Performance review - Last 7 Days" />
+      <PageHeader title="Operational Analytics" subtitle="Assignment times and incident trends" />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard 
-          label="Avg. Response" 
-          value={`${(() => {
-            const withResponse = reports.filter(r => r.assignedAt && r.timestamp);
-            if (withResponse.length === 0) return 'N/A';
-            const totalMins = withResponse.reduce((acc, r) => acc + ((r.assignedAt || 0) - (r.timestamp || 0)) / 60000, 0);
-            return (totalMins / withResponse.length).toFixed(1) + ' min';
-          })()}`} 
-          hint={reports.filter(r => r.assignedAt && r.timestamp).length === 0 ? "Response timestamps not available" : "Last 7 days"} 
-        />
-        <StatCard label="Resolution Rate" value={`${Math.round((reports.filter(r => isResolvedIncident(r.status)).length / Math.max(reports.length, 1)) * 100)}%`} hint="All time" />
-        <StatCard label="Incidents / Week" value={reports.filter(r => r.timestamp && r.timestamp >= Date.now() - 7 * 24 * 60 * 60 * 1000).length.toString()} hint="Last 7 days" />
-        <StatCard label="Readiness Index" value="N/A" hint="all zones" />
+        <StatCard accent="primary" label="Avg. assignment time" value={count ? `${(total / count).toFixed(1)} min` : "N/A"} hint="Last 7 days" />
+        <StatCard accent="success" label="Resolution Rate" value={`${Math.round((reports.filter(r => isResolvedIncident(r.status)).length / Math.max(reports.length, 1)) * 100)}%`} hint="All time" />
+        <StatCard accent="chart-5" label="Incidents / Week" value={incidentTrend.reduce((sum, day) => sum + day.incidents, 0).toString()} hint="Last 7 days" />
+        <StatCard accent="warning" label="Readiness Index" value="N/A" hint="Not configured" />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <Panel title="Response Time Trend" description="Average minutes to first unit on scene">
+        <Panel title="Assignment Time Trend" description="Average minutes from report to assignment over 7 days">
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={responseTimes}>
+              <LineChart data={incidentTrend}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" vertical={false} />
                 <XAxis dataKey="day" stroke="var(--color-muted-foreground)" fontSize={12} tickLine={false} axisLine={false} />
                 <YAxis stroke="var(--color-muted-foreground)" fontSize={12} tickLine={false} axisLine={false} width={32} />
@@ -111,8 +86,9 @@ export function AnalyticsPage() {
               <XAxis dataKey="day" stroke="var(--color-muted-foreground)" fontSize={12} tickLine={false} axisLine={false} />
               <YAxis stroke="var(--color-muted-foreground)" fontSize={12} tickLine={false} axisLine={false} width={30} />
               <Tooltip contentStyle={tooltipStyle} cursor={{ fill: "var(--color-accent)" }} />
-              <Bar dataKey="incidents" fill="var(--color-chart-1)" radius={[4, 4, 0, 0]} />
-              <Bar dataKey="resolved" fill="var(--color-chart-3)" radius={[4, 4, 0, 0]} />
+              <Legend iconType="circle" />
+              <Bar name="Reported" dataKey="incidents" fill="var(--color-chart-1)" radius={[4, 4, 0, 0]} />
+              <Bar name="Resolved" dataKey="resolved" fill="var(--color-chart-3)" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>

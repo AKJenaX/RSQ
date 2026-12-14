@@ -1,6 +1,6 @@
 ﻿import React from 'react';
 import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
-import type { IntelligenceReport } from '../hooks/useOperationalIntelligence';
+import type { DisasterReport } from '../types/report';
 import type { Volunteer, Resource } from '../types/incident';
 import { formatRelativeTime } from '../utils/formatters';
 import 'leaflet/dist/leaflet.css';
@@ -56,7 +56,7 @@ const resIcon = new L.Icon({
 });
 
 interface LiveIncidentMapProps {
-  incidents: IntelligenceReport[];
+  incidents: DisasterReport[];
   volunteers?: Volunteer[];
   resources?: Resource[];
 }

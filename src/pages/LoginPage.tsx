@@ -64,7 +64,7 @@ export function LoginPage() {
       </div>
 
       <div className="grid-backdrop flex items-center justify-center p-6">
-        <div className="w-full max-w-sm">
+        <div className="w-full max-w-md rounded-2xl border border-border bg-background/95 p-5 shadow-xl sm:p-8">
           <div className="flex items-center gap-3">
             <span className="grid h-11 w-11 shrink-0 place-items-center rounded-md bg-primary text-primary-foreground">
               <ShieldAlert className="h-6 w-6" />
@@ -74,7 +74,7 @@ export function LoginPage() {
                 RSQ Authority
               </h1>
               <p className="text-xs uppercase tracking-widest text-muted-foreground">
-                Resques Authority Management
+                Command Center
               </p>
             </div>
           </div>
@@ -90,7 +90,7 @@ export function LoginPage() {
                 Authority email
               </label>
               <input
-                id="email"
+                id="email" autoComplete="username"
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -103,7 +103,7 @@ export function LoginPage() {
                 Password
               </label>
               <input
-                id="password"
+                id="password" autoComplete="current-password"
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -113,20 +113,10 @@ export function LoginPage() {
             </div>
 
             {error ? (
-              <p className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+              <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
                 {error}
               </p>
             ) : null}
-
-            <div className="flex items-center justify-between text-xs">
-              <label className="flex items-center gap-2 text-muted-foreground">
-                <input type="checkbox" defaultChecked className="accent-[var(--color-primary)]" />
-                Keep me signed in
-              </label>
-              <a href="#" className="text-primary hover:underline">
-                Reset access
-              </a>
-            </div>
 
             <button
               type="submit"
@@ -139,7 +129,7 @@ export function LoginPage() {
           </form>
 
           <p className="mt-6 text-center text-xs text-muted-foreground">
-            Sign in with valid Firebase credentials.
+            For access or password help, contact your administrator.
           </p>
         </div>
       </div>

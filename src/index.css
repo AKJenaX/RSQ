@@ -10,8 +10,8 @@
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
   --radius-2xl: calc(var(--radius) + 8px);
-  --font-display: "Barlow Condensed", "Barlow", system-ui, sans-serif;
-  --font-sans: "IBM Plex Sans", system-ui, sans-serif;
+  --font-display: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  --font-sans: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -47,38 +47,39 @@
 }
 
 :root {
-  --radius: 0.5rem;
-  --background: oklch(0.19 0.028 258);
-  --foreground: oklch(0.96 0.006 250);
-  --card: oklch(0.235 0.03 258);
-  --card-foreground: oklch(0.96 0.006 250);
-  --popover: oklch(0.235 0.03 258);
-  --popover-foreground: oklch(0.96 0.006 250);
-  --primary: oklch(0.72 0.17 52);
-  --primary-foreground: oklch(0.18 0.03 258);
-  --secondary: oklch(0.3 0.03 258);
-  --secondary-foreground: oklch(0.95 0.006 250);
-  --muted: oklch(0.29 0.028 258);
-  --muted-foreground: oklch(0.72 0.02 255);
-  --accent: oklch(0.33 0.04 250);
-  --accent-foreground: oklch(0.97 0.006 250);
-  --destructive: oklch(0.62 0.21 25);
-  --destructive-foreground: oklch(0.98 0.005 250);
-  --success: oklch(0.72 0.16 156);
-  --warning: oklch(0.79 0.16 78);
-  --info: oklch(0.7 0.13 225);
-  --border: oklch(0.33 0.028 258);
-  --input: oklch(0.33 0.028 258);
-  --ring: oklch(0.72 0.17 52);
-  --chart-1: oklch(0.72 0.17 52);
-  --chart-2: oklch(0.7 0.13 225);
-  --chart-3: oklch(0.72 0.16 156);
-  --chart-4: oklch(0.62 0.21 25);
-  --chart-5: oklch(0.68 0.15 300);
-  --sidebar: oklch(0.165 0.026 258);
-  --sidebar-foreground: oklch(0.9 0.01 250);
-  --sidebar-accent: oklch(0.27 0.035 255);
-  --sidebar-border: oklch(0.28 0.026 258);
+  color-scheme: dark;
+  --radius: 0.8rem;
+  --background: #090f19;
+  --foreground: #f1f6ff;
+  --card: #111c2b;
+  --card-foreground: var(--foreground);
+  --popover: #162438;
+  --popover-foreground: var(--foreground);
+  --primary: #68cbff;
+  --primary-foreground: #071827;
+  --secondary: #203148;
+  --secondary-foreground: #e3ebf8;
+  --muted: #1a293c;
+  --muted-foreground: #a4b5cb;
+  --accent: #223b55;
+  --accent-foreground: var(--foreground);
+  --destructive: #ff808a;
+  --destructive-foreground: #31080e;
+  --success: #48dfb2;
+  --warning: #ffbd65;
+  --info: #78bdff;
+  --border: #263549;
+  --input: #40536d;
+  --ring: var(--primary);
+  --chart-1: #ffac63;
+  --chart-2: #65baff;
+  --chart-3: var(--success);
+  --chart-4: var(--destructive);
+  --chart-5: #b69aff;
+  --sidebar: #0d1623;
+  --sidebar-foreground: #d0dcec;
+  --sidebar-accent: #1b2a3e;
+  --sidebar-border: #243145;
 }
 
 .dark {
@@ -101,7 +102,29 @@
   h2,
   h3 {
     font-family: var(--font-display);
-    letter-spacing: 0.01em;
+    letter-spacing: -0.02em;
+  }
+
+  button:enabled, select:enabled { cursor: pointer; }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  nav, .overflow-x-auto {
+    scrollbar-width: thin;
+    scrollbar-color: var(--input) transparent;
+  }
+
+  body:has(dialog[open]) { overflow: hidden; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pulse-dot::after { animation: none; }
+  }
+
+  table :is(th, td):not(:last-child) {
+    padding-right: 0.85rem;
   }
 }
 
@@ -264,3 +287,8 @@
 .selectable-item-subtitle { color: var(--muted-foreground); font-size: 0.75rem; }
 .custom-radio, .custom-checkbox { accent-color: var(--primary); }
 
+
+.metric-card {
+  background-image: linear-gradient(115deg, color-mix(in srgb, var(--metric, var(--primary)) 9%, transparent), transparent 82%);
+  border-color: color-mix(in srgb, var(--metric, var(--primary)) 22%, var(--border));
+}

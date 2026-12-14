@@ -72,10 +72,10 @@ export function FundsPage() {
       {(loadState === 'success' || loadState === 'empty') && funds.length === 0 && <p className="rounded-md border border-border bg-muted/20 px-3 py-2 text-sm text-muted-foreground">No funds have been created yet.</p>}
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Total Budget" value={formatINR(totalBudget)} hint={`across ${funds.length} programme${funds.length === 1 ? '' : 's'}`} />
-        <StatCard label="Total Allocated" value={formatINR(totalAllocated)} hint="budget distributed" />
-        <StatCard label="Total Utilized" value={formatINR(totalUtilized)} hint="spend to date" />
-        <StatCard label="Unallocated" value={formatINR(unallocated)} hint="unallocated balance" />
+        <StatCard accent="primary" label="Total Budget" value={formatINR(totalBudget)} hint={`across ${funds.length} programme${funds.length === 1 ? '' : 's'}`} />
+        <StatCard accent="chart-5" label="Total Allocated" value={formatINR(totalAllocated)} hint="budget distributed" />
+        <StatCard accent="warning" label="Total Utilized" value={formatINR(totalUtilized)} hint="spend to date" />
+        <StatCard accent="success" label="Unallocated" value={formatINR(unallocated)} hint="unallocated balance" />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">

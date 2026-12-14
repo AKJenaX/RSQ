@@ -1,3 +1,4 @@
+import { useLocalDay } from "../hooks/useLocalDay";
 import React, { useMemo, useState, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
@@ -23,19 +24,15 @@ const tooltipStyle = {
 };
 
 export function DonationsPage() {
+  const today = useLocalDay();
   const { donations, loadState } = useFinance();
   const validDonations = donations.filter(d => ['VERIFIED', 'ALLOCATED', 'COMPLETED'].includes(d.status));
-  const totalDonations = validDonations.reduce((acc, d) => acc + (d.amount || 0), 0);
-  const thisMonthDonations = validDonations.filter(d => {
-    const date = new Date(d.createdAt || 0);
-    const now = new Date();
-    return date.getMonth() === now.getMonth() && date.getFullYear() === now.getFullYear();
-  }).reduce((acc, d) => acc + (d.amount || 0), 0);
+  const pricedDonations = validDonations.filter(d => (d.amount ?? 0) > 0);
+  const totalDonations = pricedDonations.reduce((sum, d) => sum + (d.amount ?? 0), 0);
   const pendingDonations = donations.filter(d => d.status === "PENDING").reduce((acc, d) => acc + (d.amount || 0), 0);
 
   const financeTrend = Array.from({ length: 6 }).map((_, i) => {
-    const d = new Date();
-    d.setMonth(d.getMonth() - (5 - i));
+    const d = new Date(today.getFullYear(), today.getMonth() - (5 - i), 1);
     const monthStr = d.toLocaleDateString("en-US", { month: "short" });
     const monthStart = new Date(d.getFullYear(), d.getMonth(), 1).getTime();
     const monthEnd = new Date(d.getFullYear(), d.getMonth() + 1, 0, 23, 59, 59, 999).getTime();
@@ -97,13 +94,13 @@ export function DonationsPage() {
       {(loadState === 'success' || loadState === 'empty') && donations.length === 0 && <p className="rounded-md border border-border bg-muted/20 px-3 py-2 text-sm text-muted-foreground">No donations have been received yet.</p>}
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Received (Sep)" value={formatINR(thisMonthDonations)} hint="vs August" />
-        <StatCard label="Pending Clearance" value={formatINR(pendingDonations)} hint="in transit" />
-        <StatCard label="Active Donors" value={Array.from(new Set(donations.map(d => d.donationId))).length.toString()} hint="this quarter" />
-        <StatCard label="Avg. Gift" value={formatINR(donations.length > 0 ? totalDonations / donations.length : 0)} hint="individual donors" />
+        <StatCard accent="success" label="Received" value={formatINR(financeTrend[financeTrend.length - 1].amount)} hint="This month" />
+        <StatCard accent="warning" label="Pending Clearance" value={formatINR(pendingDonations)} hint="Pending verification" />
+        <StatCard accent="primary" label="Donations" value={validDonations.length.toString()} hint="Accepted, all time" />
+        <StatCard accent="chart-5" label="Avg. Gift" value={formatINR(pricedDonations.length ? totalDonations / pricedDonations.length : 0)} hint="Gifts with a recorded amount" />
       </div>
 
-      <Panel title="Donation Inflow" description="Received against spend, last 6 months">
+      <Panel title="Donation Inflow" description="Amounts received over the last 6 months">
         <div className="h-64">
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={financeTrend}>

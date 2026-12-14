@@ -31,13 +31,13 @@ export function ActivityPage() {
 
   return (
     <>
-      <PageHeader title="Coordination Activity" subtitle="Immutable operations log - today" />
+      <PageHeader title="Coordination Activity" subtitle="Latest coordination events" />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Log Entries" value={activities.length.toString()} hint="last 24 hours" />
-        <StatCard label="Escalations" value={activities.filter(a => a.type === "INCIDENT_ESCALATED").length.toString()} hint="severity raised" />
-        <StatCard label="Dispatch Orders" value={activities.filter(a => a.type === "VOLUNTEER_ASSIGNED" || a.type === "RESOURCE_ASSIGNED").length.toString()} hint="units tasked" />
-        <StatCard label="Approvals" value={activities.filter(a => a.type === "CASE_RESOLVED").length.toString()} hint="financial & operational" />
+        <StatCard accent="primary" label="Log Entries" value={activities.length.toString()} hint="Latest 50 events" />
+        <StatCard accent="destructive" label="Escalations" value={activities.filter(a => a.type === "INCIDENT_ESCALATED").length.toString()} hint="severity raised" />
+        <StatCard accent="warning" label="Assignments" value={activities.filter(a => a.type === "VOLUNTEER_ASSIGNED" || a.type === "RESOURCE_ASSIGNED").length.toString()} hint="Volunteer and resource events" />
+        <StatCard accent="success" label="Cases resolved" value={activities.filter(a => a.type === "CASE_RESOLVED").length.toString()} hint="Resolution events" />
       </div>
 
       <Panel title="Timeline" description={`${rows.length} entries`}>

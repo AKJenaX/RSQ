@@ -1,3 +1,4 @@
+import { useLocalDay } from "../hooks/useLocalDay";
 import React, { useMemo, useState, useEffect } from 'react';
 import { useSearchParams } from "react-router-dom";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -16,17 +17,16 @@ const tooltipStyle = {
   fontSize: "12px",
 };
 
-const mapExpenseStatus = (s: string) => {
-  if (s === "Processing") return "PAID";
-  return s.toUpperCase();
-};
-
 export function ExpensesPage() {
+  const today = useLocalDay();
   const { expenses, funds, error } = useFinance();
-  const paidExpenses = expenses.filter(e => e.status === "PAID");
-  const totalExpenses = paidExpenses.reduce((acc, e) => acc + (e.amount || 0), 0);
+  const start = new Date(today.getFullYear(), today.getMonth(), 1).getTime();
+  const end = new Date(today.getFullYear(), today.getMonth() + 1, 1).getTime();
+  const paidExpenses = expenses.filter(e =>
+    e.status === "PAID" && e.paidAt != null && e.paidAt >= start && e.paidAt < end
+  );
+  const thisMonthExpenses = paidExpenses.reduce((acc, e) => acc + (e.amount || 0), 0);
   const pendingExpenses = expenses.filter(e => e.status === "PENDING").reduce((acc, e) => acc + (e.amount || 0), 0);
-  const thisMonthExpenses = totalExpenses;
   const expenseCategories = Array.from(new Set(paidExpenses.map(e => e.category)));
   const expenseChart = expenseCategories.map(cat => ({
     name: cat,
@@ -69,7 +69,7 @@ export function ExpensesPage() {
     () =>
       expenses.filter(
         (e) =>
-          (status === "All" || e.status === mapExpenseStatus(status)) &&
+          (status === "All" || e.status === status.toUpperCase()) &&
           (e.vendor + e.category + e.id).toLowerCase().includes(query.toLowerCase()),
       ),
     [query, status, expenses],
@@ -92,13 +92,13 @@ export function ExpensesPage() {
       {!error && expenses.length === 0 && <p className="rounded-md border border-border bg-muted/20 px-3 py-2 text-sm text-muted-foreground">No expenses have been recorded yet.</p>}
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Spend (Sep)" value={formatINR(thisMonthExpenses)} hint="vs August" />
-        <StatCard label="Awaiting Approval" value={formatINR(pendingExpenses)} hint={`${expenses.filter(e => e.status === "PENDING").length} request${expenses.filter(e => e.status === "PENDING").length === 1 ? '' : 's'}`} />
-        <StatCard label="Vendors Paid" value={Array.from(new Set(paidExpenses.map(e => e.vendor))).length.toString()} hint="this month" />
-        <StatCard label="Rejected" value={expenses.filter(e => e.status === "REJECTED").length.toString()} hint="policy breach" />
+        <StatCard accent="primary" label="Paid expenses" value={formatINR(thisMonthExpenses)} hint="This month" />
+        <StatCard accent="warning" label="Awaiting Approval" value={formatINR(pendingExpenses)} hint={`${expenses.filter(e => e.status === "PENDING").length} request${expenses.filter(e => e.status === "PENDING").length === 1 ? '' : 's'}`} />
+        <StatCard accent="chart-5" label="Vendors Paid" value={Array.from(new Set(paidExpenses.map(e => e.vendor?.trim().toLowerCase()).filter(Boolean))).length.toString()} hint="This month" />
+        <StatCard accent="destructive" label="Rejected" value={expenses.filter(e => e.status === "REJECTED").length.toString()} hint="All time" />
       </div>
 
-      <Panel title="Spend by Category" description="Current month">
+      <Panel title="Spend by Category" description="Paid this month">
         <div className="h-64">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={expenseChart}>
@@ -128,7 +128,7 @@ export function ExpensesPage() {
             onChange={(e) => setStatus(e.target.value)}
             className="rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus:border-ring"
           >
-            {["All", "Approved", "Pending", "Processing", "Rejected"].map((s) => (
+            {["All", "Approved", "Pending", "Paid", "Rejected"].map((s) => (
               <option key={s}>{s}</option>
             ))}
           </select>
